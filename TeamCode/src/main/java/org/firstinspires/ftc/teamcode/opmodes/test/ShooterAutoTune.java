@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.test;
+package org.firstinspires.ftc.teamcode.test;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.hardware.MotorConstants;
  *        K     = delta rpm / delta power
  *        tau   = 1.5 * (t63.2 - t28.3)      (Smith's two-point method)
  *        theta = t63.2 - tau
- *   4. SIMC PI rule (tauC = TAU_C_FACTOR * tau):
+ *   4. SIMC PI rule (tauC = desired closed-loop time constant, set with the bumpers):
  *        Kp = tau / (K * (tauC + theta))     [power per RPM]
  *        Ti = min(tau, 4 * (tauC + theta))
  *        Ki = Kp / Ti                        [power per (RPM * s)]
@@ -29,6 +29,10 @@ import org.firstinspires.ftc.teamcode.hardware.MotorConstants;
  *   X : run auto-tune (about 15 seconds)
  *   A : verify with the tuned gains (about 6 seconds)
  *   B : stop everything / abort
+ *   Settings (while idle):
+ *     dpad up / down      : step recording time +1 s / -1 s
+ *     dpad right / left   : settle time +1 s / -1 s
+ *     right / left bumper : tauC (closed-loop time constant) +0.05 s / -0.05 s
  *
  * Keep the shooter clear of balls and hands before running.
  * Use the same battery state you will race with.
@@ -47,15 +51,17 @@ public class ShooterAutoTune extends LinearOpMode {
 
     // Step test settings
     private static final double LOW_FRACTION = 0.6;   // start the step from 60% of target RPM
-    private static final double SETTLE_SEC = 3.0;     // settle time at the low power
+    // Adjustable with the gamepad while idle (dpad right/left = settle, dpad up/down = step)
+    private double settleSec = 8.0;                   // settle time at the low power
     private static final double AVG_SEC = 0.5;        // averaging window for steady-state RPM
-    private static final double STEP_SEC = 5.0;       // recording time after the step
+    private double stepSec = 10.0;                    // recording time after the step
     private static final double STEP_FILTER_ALPHA = 0.5;
     private static final double MIN_DELTA_RPM = 200.0;
 
-    // Tuning aggressiveness: closed-loop time constant = TAU_C_FACTOR * tau.
+    // Tuning aggressiveness: desired closed-loop time constant in seconds.
     // Smaller = faster / more aggressive, larger = slower / more robust.
-    private static final double TAU_C_FACTOR = 0.5;
+    // Adjustable with the gamepad while idle (right bumper +0.05, left bumper -0.05).
+    private double tauCSec = 0.15;
 
     // Verification settings (match ShooterDual)
     private static final double VERIFY_SEC = 5.0;
@@ -64,7 +70,7 @@ public class ShooterAutoTune extends LinearOpMode {
     private static final double MAX_I_POWER = 0.15;
     private static final double RPM_ALPHA = 0.4;
 
-    private static final int BUF = 1000;
+    private static final int BUF = 2000;
 
     private final DcMotorEx[] motors = new DcMotorEx[2];
     private final double countsPerRev = MotorConstants.GoBILDA.RPM_6000_COUNTS_PER_REV;
@@ -104,6 +110,12 @@ public class ShooterAutoTune extends LinearOpMode {
 
         boolean prevX = false;
         boolean prevA = false;
+        boolean prevUp = false;
+        boolean prevDown = false;
+        boolean prevLeft = false;
+        boolean prevRight = false;
+        boolean prevLb = false;
+        boolean prevRb = false;
 
         while (opModeIsActive()) {
             boolean x = gamepad1.x;
@@ -120,6 +132,26 @@ public class ShooterAutoTune extends LinearOpMode {
             }
             prevX = x;
             prevA = a;
+
+            // Adjust settings (edge-triggered, only while idle)
+            boolean up = gamepad1.dpad_up;
+            boolean down = gamepad1.dpad_down;
+            boolean left = gamepad1.dpad_left;
+            boolean right = gamepad1.dpad_right;
+            boolean lb = gamepad1.left_bumper;
+            boolean rb = gamepad1.right_bumper;
+            if (up && !prevUp) stepSec = Math.min(20.0, stepSec + 1.0);
+            if (down && !prevDown) stepSec = Math.max(3.0, stepSec - 1.0);
+            if (right && !prevRight) settleSec = Math.min(15.0, settleSec + 1.0);
+            if (left && !prevLeft) settleSec = Math.max(1.0, settleSec - 1.0);
+            if (rb && !prevRb) tauCSec = Math.min(1.0, tauCSec + 0.05);
+            if (lb && !prevLb) tauCSec = Math.max(0.05, tauCSec - 0.05);
+            prevUp = up;
+            prevDown = down;
+            prevLeft = left;
+            prevRight = right;
+            prevLb = lb;
+            prevRb = rb;
 
             stopMotors();
             showResults();
@@ -141,7 +173,7 @@ public class ShooterAutoTune extends LinearOpMode {
         for (int i = 0; i < 2; i++) {
             motors[i].setPower(clamp(KS[i] + KV[i] * TARGET_RPM[i] * LOW_FRACTION, 0, 1));
         }
-        double[] low = holdAndAverage("settling at low power", SETTLE_SEC, AVG_SEC);
+        double[] low = holdAndAverage("settling at low power", settleSec, AVG_SEC);
         if (low == null) {
             message = "Aborted.";
             stopMotors();
@@ -164,7 +196,7 @@ public class ShooterAutoTune extends LinearOpMode {
         for (int i = 0; i < 2; i++) motors[i].setPower(pHigh[i]);
         long start = System.nanoTime();
         double t;
-        while (opModeIsActive() && (t = elapsed(start)) < STEP_SEC && n < BUF) {
+        while (opModeIsActive() && (t = elapsed(start)) < stepSec && n < BUF) {
             if (gamepad1.b) {
                 message = "Aborted.";
                 stopMotors();
@@ -178,7 +210,7 @@ public class ShooterAutoTune extends LinearOpMode {
             n++;
 
             telemetry.addLine("== AUTO-TUNE: recording step response ==");
-            telemetry.addData("t", "%.1f / %.1f s", t, STEP_SEC);
+            telemetry.addData("t", "%.1f / %.1f s", t, stepSec);
             telemetry.addData("rpm1", "%.0f", filtered[0]);
             telemetry.addData("rpm2", "%.0f", filtered[1]);
             telemetry.update();
@@ -192,8 +224,8 @@ public class ShooterAutoTune extends LinearOpMode {
 
         // 3. Fit the model and compute the gains for each motor
         for (int i = 0; i < 2; i++) {
-            double highAvg = windowAverage(tBuf, rBuf[i], n, STEP_SEC - AVG_SEC, STEP_SEC);
-            double prevAvg = windowAverage(tBuf, rBuf[i], n, STEP_SEC - 2 * AVG_SEC, STEP_SEC - AVG_SEC);
+            double highAvg = windowAverage(tBuf, rBuf[i], n, stepSec - AVG_SEC, stepSec);
+            double prevAvg = windowAverage(tBuf, rBuf[i], n, stepSec - 2 * AVG_SEC, stepSec - AVG_SEC);
             double deltaRpm = highAvg - low[i];
             double deltaPower = pHigh[i] - pLow[i];
 
@@ -215,7 +247,7 @@ public class ShooterAutoTune extends LinearOpMode {
             double theta = Math.max(t63 - tau, 0.02);
             double k = deltaRpm / deltaPower;           // RPM per unit power
 
-            double tauC = TAU_C_FACTOR * tau;
+            double tauC = tauCSec;
             double kpVal = tau / (k * (tauC + theta));  // power per RPM
             double ti = Math.min(tau, 4.0 * (tauC + theta));
             double kiVal = kpVal / ti;                  // power per (RPM * s)
@@ -365,6 +397,8 @@ public class ShooterAutoTune extends LinearOpMode {
 
     private void showResults() {
         telemetry.addLine("X: auto-tune | A: verify | B: stop");
+        telemetry.addData("settings", "step %.0fs (dpad up/down), settle %.0fs (dpad right/left), tauC %.2fs (bumpers)",
+                stepSec, settleSec, tauCSec);
         if (!message.isEmpty()) telemetry.addLine(message);
 
         if (tuned) {
@@ -375,7 +409,7 @@ public class ShooterAutoTune extends LinearOpMode {
                 telemetry.addData("motor" + (i + 1) + " kp / ki",
                         "%.6f / %.6f", kp[i], ki[i]);
                 if (settledWarning[i]) {
-                    telemetry.addLine("motor" + (i + 1) + ": response not fully settled, increase STEP_SEC");
+                    telemetry.addLine("motor" + (i + 1) + ": response not fully settled, increase step time (dpad up)");
                 }
             }
             telemetry.addData("average kp / ki",
