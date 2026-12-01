@@ -203,14 +203,13 @@ public class AutonRedHiveFarTest extends NextOpMode {
         return sequential(
                 waitMs(TIP_WAIT_AFTER_DETECTION_MS),
 
-                robot.shooterDual.reverse(),
                 // robot.intakeServo.forward(),
-                robot.intake.reverse(),
 
                 shoot(FIRST_GATE_OPEN_DELAY_MS),
 
                 robot.flower.down(),
                 follow(follower, flowerPath()),
+                waitMs(3000),
                 robot.flower.up(),
                 follow(follower, returnToStartPath()),
 
@@ -220,6 +219,9 @@ public class AutonRedHiveFarTest extends NextOpMode {
 
     private Command autoRoutine() {
         return sequential(
+                // Shooter on right at the start
+                robot.shooterDual.reverse(),
+                robot.intake.reverse(),
                 robot.flower.up(),
                 waitForPartnerTip(),
 

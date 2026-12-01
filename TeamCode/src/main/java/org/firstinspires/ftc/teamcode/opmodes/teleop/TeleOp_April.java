@@ -137,10 +137,16 @@ public class TeleOp_April extends NextOpMode {
         );
     }
 
+    private static boolean outsideBand(double rpm, double target) {
+        return Math.abs(rpm - target) > 0.03 * target;
+    }
+
     @Override
     public void periodic() {
+        // Red when motor 1 OR motor 2 is more than +-3% away from its own target RPM
         boolean rpmDrop = robot.shooterDual.getState() != ShooterDual.ShooterState.OFF
-                && Math.abs(robot.shooterDual.getRPM1()) < robot.shooterDual.getTargetRpm() - 70;
+                && (outsideBand(robot.shooterDual.getFilteredRpm1(), robot.shooterDual.getTargetRpm1())
+                || outsideBand(robot.shooterDual.getFilteredRpm2(), robot.shooterDual.getTargetRpm2()));
         double color = yellowHeld ? IndicatorLight.YELLOW : (rpmDrop ? IndicatorLight.RED : IndicatorLight.OFF);
         if (color != ledColor) {
             robot.indicator.setColor(color);

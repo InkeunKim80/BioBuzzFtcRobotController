@@ -31,7 +31,6 @@ public class TeleOp_VT extends NextOpMode {
     private final Robot robot;
     private Follower follower;
     private boolean flowerReady = false;
-    private boolean yellowHeld = false;
     private double ledColor = IndicatorLight.OFF;
 
     // One-ball-at-a-time feeding: waits for the shooter to recover between balls
@@ -86,10 +85,9 @@ public class TeleOp_VT extends NextOpMode {
                 infinite(() -> DriveCommands.setScalar(0.4))
                         .setEnd(end -> DriveCommands.setScalar(1.0))
         );
-        // Flower toggle on B
-
+        
         gp1.x().onTrue(robot.flower.down());
-        gp1.y().onTrue(robot.flower.up());
+        gp1.x().onFalse(robot.flower.up());
 
         // Shooter target RPM: gamepad1 dpad = motor 1, gamepad2 dpad = motor 2 (up +100, down -100)
         gp1.dpadUp().onTrue(robot.shooterDual.increaseTargetRpm1());
@@ -105,14 +103,12 @@ public class TeleOp_VT extends NextOpMode {
         gp2.a().onTrue(shoot());
         gp2.x().onTrue(intakeon());
         //gp2.y().onTrue(intakeoff());
-        gp2.y().onTrue(robot.gate.run());
-        gp2.y().onFalse(robot.gate.stop());
-        gp2.y().onTrue(instant(() -> { yellowHeld = true; }));
-        gp2.y().onFalse(instant(() -> { yellowHeld = false; }));
+        // Manual gate (disabled): Y is now used for the burst feed
+        // gp2.y().onTrue(robot.gate.run());
+        // gp2.y().onFalse(robot.gate.stop());
         gp2.leftBumper().onTrue(reverse());
         // Burst feed: release BURST_COUNT balls one at a time, waiting for RPM recovery
-        // (move this binding if you enable the slider's rightBumper below)
-        gp2.rightBumper().onTrue(fireBurst());
+        gp2.y().onTrue(fireBurst());
 
         // Slider placeholder: hardware not yet installed
         // CommandGamepad gp2 slider controls (enable when Slider hardware is ready)
@@ -166,6 +162,10 @@ public class TeleOp_VT extends NextOpMode {
     }
 
 
+    private static boolean outsideBand(double rpm, double target) {
+        return Math.abs(rpm - target) > 0.03 * target;
+    }
+
     @Override
     public void periodic() {
         // Feed sequencer: opens the gate for one ball at a time once the shooter has recovered.
@@ -191,9 +191,22 @@ public class TeleOp_VT extends NextOpMode {
         prevDpadRight = gamepad2.dpad_right;
         prevDpadLeft = gamepad2.dpad_left;
 
+        // Red when motor 1 OR motor 2 is more than +-3% away from its own target RPM
         boolean rpmDrop = robot.shooterDual.getState() != ShooterDual.ShooterState.OFF
-                && Math.abs(robot.shooterDual.getRPM1()) < robot.shooterDual.getTargetRpm() - 70;
-        double color = yellowHeld ? IndicatorLight.YELLOW : (rpmDrop ? IndicatorLight.RED : IndicatorLight.OFF);
+                && (outsideBand(robot.shooterDual.getFilteredRpm1(), robot.shooterDual.getTargetRpm1())
+                || outsideBand(robot.shooterDual.getFilteredRpm2(), robot.shooterDual.getTargetRpm2()));
+        // LED priority: red = gamepad1 X held, green = burst feed running,
+        // yellow = a shooter motor is outside +-3% of its target RPM, otherwise off.
+        double color;
+        if (gamepad1.x) {
+            color = IndicatorLight.RED;
+        } else if (feedSeq.isActive()) {
+            color = IndicatorLight.GREEN;
+        } else if (rpmDrop) {
+            color = IndicatorLight.YELLOW;
+        } else {
+            color = IndicatorLight.OFF;
+        }
         if (color != ledColor) {
             robot.indicator.setColor(color);
             ledColor = color;

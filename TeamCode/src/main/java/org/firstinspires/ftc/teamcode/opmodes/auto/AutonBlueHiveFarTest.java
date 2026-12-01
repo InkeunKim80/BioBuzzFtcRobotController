@@ -235,9 +235,7 @@ public class AutonBlueHiveFarTest extends NextOpMode {
                 waitMs(TIP_WAIT_AFTER_DETECTION_MS),
 
                 // Start shooter and intake.
-                robot.shooterDual.reverse(),
                 // robot.intakeServo.forward(),
-                robot.intake.reverse(),
 
                 // First shooting: preload 4 POLLEN.
                 shoot(FIRST_GATE_OPEN_DELAY_MS),
@@ -245,6 +243,7 @@ public class AutonBlueHiveFarTest extends NextOpMode {
                 // Move to FLOWER and collect.
                 robot.flower.down(),
                 follow(follower, flowerPath()),
+                waitMs(3000),
 
                 // Return to shooting position.
                 robot.flower.up(),
@@ -261,6 +260,9 @@ public class AutonBlueHiveFarTest extends NextOpMode {
 
     private Command autoRoutine() {
         return sequential(
+                // Shooter on right at the start
+                robot.shooterDual.reverse(),
+                robot.intake.reverse(),
                 robot.flower.up(),
 
                 // Wait until partner TIP is detected.

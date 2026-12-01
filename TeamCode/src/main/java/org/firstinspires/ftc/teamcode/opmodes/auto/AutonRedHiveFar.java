@@ -65,11 +65,12 @@ public class AutonRedHiveFar extends NextOpMode {
 
     private Command autoRoutine() {
         return sequential(
+                // Shooter on right at the start
+                robot.shooterDual.reverse(),
+                robot.intake.reverse(),
                 follow(follower, firstPath()),
                 robot.indicator.set(IndicatorLight.YELLOW),
-                robot.shooterDual.reverse(),
                 // robot.intakeServo.forward(),
-                robot.intake.reverse(),
                 waitMs(GATE_OPEN_DELAY_MS),
                 robot.gate.run(),
                 waitMs(SHOT_MS * POLLEN_COUNT),
