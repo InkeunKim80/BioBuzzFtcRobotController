@@ -26,6 +26,13 @@ public class Gate implements Mechanism {
         return instant(() -> servo.setPosition(CLOSED_POSITION));
     }
 
+    // Direct (non-command) control, used by FeedSequencer every loop.
+    public void setOpen(boolean open) {
+        if (servo != null) {
+            servo.setPosition(open ? OPEN_POSITION : CLOSED_POSITION);
+        }
+    }
+
     public double getPosition() {
         return servo != null ? servo.getPosition() : CLOSED_POSITION;
     }
