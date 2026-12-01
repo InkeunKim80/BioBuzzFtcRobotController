@@ -27,7 +27,7 @@ public class FeedSequencer {
     private enum Phase { IDLE, WAIT_READY, OPEN, WAIT_LAUNCH }
 
     // Tunables
-    public static double OPEN_SEC = 0.15;            // gate open time: should pass exactly one ball
+    public static double OPEN_SEC = 0.2;            // gate open time: should pass exactly one ball
     public static double LAUNCH_TIMEOUT_SEC = 0.6;   // max wait for the dip after closing the gate
     public static double MIN_GAP_SEC = 0.10;         // minimum time between gate openings
 

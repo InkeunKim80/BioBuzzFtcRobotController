@@ -14,6 +14,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.mechanisms.FeedSequencer;
 import org.firstinspires.ftc.teamcode.mechanisms.IndicatorLight;
 import org.firstinspires.ftc.teamcode.mechanisms.ShooterDual;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -32,6 +33,13 @@ public class TeleOp_VT extends NextOpMode {
     private boolean flowerReady = false;
     private boolean yellowHeld = false;
     private double ledColor = IndicatorLight.OFF;
+
+    // One-ball-at-a-time feeding: waits for the shooter to recover between balls
+    private static final int BURST_COUNT = 4;
+    private final FeedSequencer feedSeq = new FeedSequencer();
+    private boolean feedWasActive = false;
+    private boolean prevDpadLeft = false;
+    private boolean prevDpadRight = false;
 
     public TeleOp_VT(Robot robot) {
         super(robot);
@@ -78,10 +86,10 @@ public class TeleOp_VT extends NextOpMode {
                 infinite(() -> DriveCommands.setScalar(0.4))
                         .setEnd(end -> DriveCommands.setScalar(1.0))
         );
-        
-        // Flower: DOWN while X is held, back UP when released
+        // Flower toggle on B
+
         gp1.x().onTrue(robot.flower.down());
-        gp1.x().onFalse(robot.flower.up());
+        gp1.y().onTrue(robot.flower.up());
 
         // Shooter target RPM: gamepad1 dpad = motor 1, gamepad2 dpad = motor 2 (up +100, down -100)
         gp1.dpadUp().onTrue(robot.shooterDual.increaseTargetRpm1());
@@ -96,11 +104,19 @@ public class TeleOp_VT extends NextOpMode {
         gp2.b().onTrue(off());
         gp2.a().onTrue(shoot());
         gp2.x().onTrue(intakeon());
+        //gp2.y().onTrue(intakeoff());
         gp2.y().onTrue(robot.gate.run());
         gp2.y().onFalse(robot.gate.stop());
         gp2.y().onTrue(instant(() -> { yellowHeld = true; }));
         gp2.y().onFalse(instant(() -> { yellowHeld = false; }));
         gp2.leftBumper().onTrue(reverse());
+        // Burst feed: release BURST_COUNT balls one at a time, waiting for RPM recovery
+        // (move this binding if you enable the slider's rightBumper below)
+        gp2.rightBumper().onTrue(fireBurst());
+
+        // Slider placeholder: hardware not yet installed
+        // CommandGamepad gp2 slider controls (enable when Slider hardware is ready)
+        // gp2.rightBumper().onTrue(robot.slider.returnToStart());
 
     }
 
@@ -108,6 +124,8 @@ public class TeleOp_VT extends NextOpMode {
         return parallel(
                 robot.shooterDual.off(),
                 robot.intake.off(),
+                // robot.intakeServo.off(),
+                instant(() -> feedSeq.stop()),
                 robot.gate.stop()
         );
     }
@@ -117,6 +135,7 @@ public class TeleOp_VT extends NextOpMode {
                 robot.shooterDual.reverse(),
                 waitMs(500),
                 robot.intake.reverse()
+                // robot.intakeServo.forward()
         );
     }
 
@@ -124,19 +143,54 @@ public class TeleOp_VT extends NextOpMode {
         return sequential(
                 robot.shooterDual.reverse(),
                 robot.intake.reverse()
+                // robot.intakeServo.forward()
         );
     }
 
     private Command reverse() {
         return parallel(
+                instant(() -> feedSeq.stop()),
                 robot.shooterDual.off(),
                 robot.intake.forward()
+                // robot.intakeServo.reverse()
         );
     }
-        
+
+    // Releases BURST_COUNT balls one at a time; each ball waits until the shooter is ready again.
+    private Command fireBurst() {
+        return instant(() -> {
+            if (robot.shooterDual.getState() != ShooterDual.ShooterState.OFF) {
+                feedSeq.start(BURST_COUNT, System.nanoTime() * 1e-9);
+            }
+        });
+    }
+
 
     @Override
     public void periodic() {
+        // Feed sequencer: opens the gate for one ball at a time once the shooter has recovered.
+        // Runs while a burst is active (and one more loop afterwards to close the gate).
+        double nowSec = System.nanoTime() * 1e-9;
+        boolean feedActive = feedSeq.isActive();
+        if (feedActive || feedWasActive) {
+            boolean open = feedSeq.update(
+                    robot.shooterDual.isReady(),
+                    robot.shooterDual.isRecovering1() || robot.shooterDual.isRecovering2(),
+                    nowSec);
+            robot.gate.setOpen(open);
+        }
+        feedWasActive = feedActive;
+
+        // Tune the gate-open time live: gamepad2 dpad right +0.02 s, dpad left -0.02 s
+        if (gamepad2.dpad_right && !prevDpadRight) {
+            FeedSequencer.OPEN_SEC = Math.min(1.0, FeedSequencer.OPEN_SEC + 0.02);
+        }
+        if (gamepad2.dpad_left && !prevDpadLeft) {
+            FeedSequencer.OPEN_SEC = Math.max(0.05, FeedSequencer.OPEN_SEC - 0.02);
+        }
+        prevDpadRight = gamepad2.dpad_right;
+        prevDpadLeft = gamepad2.dpad_left;
+
         boolean rpmDrop = robot.shooterDual.getState() != ShooterDual.ShooterState.OFF
                 && Math.abs(robot.shooterDual.getRPM1()) < robot.shooterDual.getTargetRpm() - 70;
         double color = yellowHeld ? IndicatorLight.YELLOW : (rpmDrop ? IndicatorLight.RED : IndicatorLight.OFF);
@@ -167,8 +221,13 @@ public class TeleOp_VT extends NextOpMode {
                 robot.shooterDual.getMaxRecoverySec1(), robot.shooterDual.getMaxRecoverySec2());
         telemetry.addData("Log M1", robot.shooterDual.shotLog(0));
         telemetry.addData("Log M2", robot.shooterDual.shotLog(1));
+        telemetry.addData("Feed", "%s  left=%d  open=%.2fs",
+                feedSeq.getPhaseName(), feedSeq.getRemaining(), FeedSequencer.OPEN_SEC);
         telemetry.addData("Intake", robot.intake.getState() + "  " + robot.intake.getPower());
+        // telemetry.addData("Intake Servo Power", robot.intakeServo.getPower());
         telemetry.addData("Gate", String.format("%.2f", robot.gate.getPosition()));
+        // telemetry.addData("Slider Position", robot.slider.getCurrentPosition());
+        // telemetry.addData("Slider Target", robot.slider.getTargetPosition());
         telemetry.update();
     }
 }
