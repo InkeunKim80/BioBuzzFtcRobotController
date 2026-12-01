@@ -47,9 +47,10 @@ public class ShooterDual implements Mechanism {
     private final double[] kS = {0.0909, 0.0803};
     private final double[] kV = {0.000152, 0.000156};   // power per RPM
 
-    // Feedback (PI) on RPM error (shared by both motors)
-    private double kp = 0.0005;   // power per RPM
-    private double ki = 0.0008;   // power per (RPM * second)
+    // Feedback (PI) on RPM error, per motor (from ShooterAutoTune, tauC = 0.15 s)
+    // index 0 = shootMotor1, index 1 = shootMotor2
+    private final double[] kp = {0.0022, 0.0007};   // power per RPM
+    private final double[] ki = {0.0033, 0.0008};   // power per (RPM * second)
 
     // Integrate only when |error| is within this band (prevents windup during spin-up)
     private static final double I_ZONE_RPM = 300.0;
@@ -222,22 +223,62 @@ public class ShooterDual implements Mechanism {
     }
 
     // Gains (for live tuning)
+    // setKp / setKi set the same value on both motors; getKp / getKi return motor 1's value.
     public void setKp(double value) {
-        this.kp = value;
+        kp[0] = value;
+        kp[1] = value;
         resetIntegral();
     }
 
     public double getKp() {
-        return kp;
+        return kp[0];
     }
 
     public void setKi(double value) {
-        this.ki = value;
+        ki[0] = value;
+        ki[1] = value;
         resetIntegral();
     }
 
     public double getKi() {
-        return ki;
+        return ki[0];
+    }
+
+    // Per-motor PI gains
+    public void setKp1(double value) {
+        kp[0] = value;
+        integralPower[0] = 0;
+    }
+
+    public void setKp2(double value) {
+        kp[1] = value;
+        integralPower[1] = 0;
+    }
+
+    public void setKi1(double value) {
+        ki[0] = value;
+        integralPower[0] = 0;
+    }
+
+    public void setKi2(double value) {
+        ki[1] = value;
+        integralPower[1] = 0;
+    }
+
+    public double getKp1() {
+        return kp[0];
+    }
+
+    public double getKp2() {
+        return kp[1];
+    }
+
+    public double getKi1() {
+        return ki[0];
+    }
+
+    public double getKi2() {
+        return ki[1];
     }
 
     // Per-motor feedforward constants
@@ -440,12 +481,12 @@ public class ShooterDual implements Mechanism {
 
         if (Math.abs(error) < I_ZONE_RPM) {
             integralPower[motorIndex] = clamp(
-                    integralPower[motorIndex] + ki * error * dt,
+                    integralPower[motorIndex] + ki[motorIndex] * error * dt,
                     -MAX_I_POWER, MAX_I_POWER);
         }
 
         double feedforward = kS[motorIndex] + kV[motorIndex] * target;
-        double throttle = feedforward + kp * error + integralPower[motorIndex];
+        double throttle = feedforward + kp[motorIndex] * error + integralPower[motorIndex];
         return clamp(throttle, 0.0, 1.0);
     }
 

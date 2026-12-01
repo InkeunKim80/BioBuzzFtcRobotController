@@ -8,7 +8,9 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 
 import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
+@Disabled
 @NextTeleop(name="Example TeleOp FC", group = "Examples")
 public class ExampleTeleOpFC extends NextOpMode {
     private final Robot robot;

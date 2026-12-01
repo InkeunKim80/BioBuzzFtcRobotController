@@ -78,10 +78,10 @@ public class TeleOp_VT extends NextOpMode {
                 infinite(() -> DriveCommands.setScalar(0.4))
                         .setEnd(end -> DriveCommands.setScalar(1.0))
         );
-        // Flower toggle on B
         
+        // Flower: DOWN while X is held, back UP when released
         gp1.x().onTrue(robot.flower.down());
-        gp1.y().onTrue(robot.flower.up());
+        gp1.x().onFalse(robot.flower.up());
 
         // Shooter target RPM: gamepad1 dpad = motor 1, gamepad2 dpad = motor 2 (up +100, down -100)
         gp1.dpadUp().onTrue(robot.shooterDual.increaseTargetRpm1());
@@ -89,20 +89,18 @@ public class TeleOp_VT extends NextOpMode {
         gp2.dpadUp().onTrue(robot.shooterDual.increaseTargetRpm2());
         gp2.dpadDown().onTrue(robot.shooterDual.decreaseTargetRpm2());
 
+        // Reset the shot log (min RPM / recovery time per shot): gamepad1 right bumper
+        gp1.rightBumper().onTrue(instant(() -> robot.shooterDual.resetShotStats()));
+
         // Controller 2: intake + shooter + slider
         gp2.b().onTrue(off());
         gp2.a().onTrue(shoot());
         gp2.x().onTrue(intakeon());
-        //gp2.y().onTrue(intakeoff());
         gp2.y().onTrue(robot.gate.run());
         gp2.y().onFalse(robot.gate.stop());
         gp2.y().onTrue(instant(() -> { yellowHeld = true; }));
         gp2.y().onFalse(instant(() -> { yellowHeld = false; }));
         gp2.leftBumper().onTrue(reverse());
-
-        // Slider placeholder: hardware not yet installed
-        // CommandGamepad gp2 slider controls (enable when Slider hardware is ready)
-        // gp2.rightBumper().onTrue(robot.slider.returnToStart());
 
     }
 
@@ -110,7 +108,6 @@ public class TeleOp_VT extends NextOpMode {
         return parallel(
                 robot.shooterDual.off(),
                 robot.intake.off(),
-                // robot.intakeServo.off(),
                 robot.gate.stop()
         );
     }
@@ -120,7 +117,6 @@ public class TeleOp_VT extends NextOpMode {
                 robot.shooterDual.reverse(),
                 waitMs(500),
                 robot.intake.reverse()
-                // robot.intakeServo.forward()
         );
     }
 
@@ -128,7 +124,6 @@ public class TeleOp_VT extends NextOpMode {
         return sequential(
                 robot.shooterDual.reverse(),
                 robot.intake.reverse()
-                // robot.intakeServo.forward()
         );
     }
 
@@ -136,7 +131,6 @@ public class TeleOp_VT extends NextOpMode {
         return parallel(
                 robot.shooterDual.off(),
                 robot.intake.forward()
-                // robot.intakeServo.reverse()
         );
     }
         
@@ -151,26 +145,30 @@ public class TeleOp_VT extends NextOpMode {
             ledColor = color;
         }
 
+        // Compact telemetry: the Driver Station only has room for about a dozen lines.
         if (follower != null) {
             follower.update();
-            telemetry.addData("X", "%.2f", follower.pose().x());
-            telemetry.addData("Y", "%.2f", follower.pose().y());
-            telemetry.addData("Heading", "%.1f", Math.toDegrees(follower.pose().heading()));
+            telemetry.addData("Pose", "X %.1f  Y %.1f  H %.0f",
+                    follower.pose().x(), follower.pose().y(),
+                    Math.toDegrees(follower.pose().heading()));
         }
 
-        telemetry.addData("Shooter State", robot.shooterDual.getState());
-        telemetry.addData("Shooter RPM 1", String.format("%.0f", robot.shooterDual.getRPM1()));
-        telemetry.addData("Shooter RPM 2", String.format("%.0f", robot.shooterDual.getRPM2()));
-        telemetry.addData("Shooter Target RPM 1", String.format("%.0f", robot.shooterDual.getTargetRpm1()));
-        telemetry.addData("Shooter Target RPM 2", String.format("%.0f", robot.shooterDual.getTargetRpm2()));
-        telemetry.addData("Shooter Power 1", robot.shooterDual.getPower1());
-        telemetry.addData("Shooter Power 2", robot.shooterDual.getPower2());
-        telemetry.addData("Intake State", robot.intake.getState());
-        telemetry.addData("Intake Power", robot.intake.getPower());
-        // telemetry.addData("Intake Servo Power", robot.intakeServo.getPower());
-        telemetry.addData("Gate Position", String.format("%.2f", robot.gate.getPosition()));
-        // telemetry.addData("Slider Position", robot.slider.getCurrentPosition());
-        // telemetry.addData("Slider Target", robot.slider.getTargetPosition());
+        telemetry.addData("Shooter", "%s  ready=%s",
+                robot.shooterDual.getState(), robot.shooterDual.isReady());
+        telemetry.addData("M1 rpm/tgt/pwr", "%.0f / %.0f / %.2f",
+                robot.shooterDual.getRPM1(), robot.shooterDual.getTargetRpm1(),
+                robot.shooterDual.getPower1());
+        telemetry.addData("M2 rpm/tgt/pwr", "%.0f / %.0f / %.2f",
+                robot.shooterDual.getRPM2(), robot.shooterDual.getTargetRpm2(),
+                robot.shooterDual.getPower2());
+        // Shot log: "minRpm(recoverySec)" per shot, oldest first (reset with gamepad1 right bumper)
+        telemetry.addData("Shots", "%d / %d   worst %.2f / %.2fs",
+                robot.shooterDual.getShotCount1(), robot.shooterDual.getShotCount2(),
+                robot.shooterDual.getMaxRecoverySec1(), robot.shooterDual.getMaxRecoverySec2());
+        telemetry.addData("Log M1", robot.shooterDual.shotLog(0));
+        telemetry.addData("Log M2", robot.shooterDual.shotLog(1));
+        telemetry.addData("Intake", robot.intake.getState() + "  " + robot.intake.getPower());
+        telemetry.addData("Gate", String.format("%.2f", robot.gate.getPosition()));
         telemetry.update();
     }
 }
