@@ -8,7 +8,7 @@ import dev.nextftc.robot.Mechanism;
 public class Flower implements Mechanism {
     // UP: scoop raised, DOWN: scoop lowered
     private static final double POSITION_DOWN = 1.0;
-    private static final double POSITION_UP = 0.6;
+    private static final double POSITION_UP = 0.55;
 
     private Servo servo;
 

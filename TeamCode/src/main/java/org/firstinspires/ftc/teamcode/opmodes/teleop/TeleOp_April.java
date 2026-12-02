@@ -27,8 +27,9 @@ import dev.nextftc.robot.triggers.CommandGamepad;
 @NextTeleop(name = "TeleOp April", group = "Tests")
 public class TeleOp_April extends NextOpMode {
     private static final int LIMELIGHT_PIPELINE = 0;
-    private static final int FIRST_TAG_ID = 34;
-    private static final int LAST_TAG_ID = 37;
+    // Accept every tag ID
+    private static final int FIRST_TAG_ID = 0;
+    private static final int LAST_TAG_ID = Integer.MAX_VALUE;
 
     private final Robot robot;
     private Limelight3A limelight;
@@ -169,20 +170,17 @@ public class TeleOp_April extends NextOpMode {
             telemetry.addData("Limelight", "No valid result");
         } else {
             StringBuilder allIds = new StringBuilder();
-            int target = 0;
+            int count = 0;
             for (LLResultTypes.FiducialResult tag : result.getFiducialResults()) {
                 int id = tag.getFiducialId();
                 if (allIds.length() > 0) allIds.append(", ");
                 allIds.append(id);
-
-                if (id >= FIRST_TAG_ID && id <= LAST_TAG_ID) {
-                    target++;
-                    telemetry.addData("Tag " + id,
-                            "tx %.2f deg, ty %.2f deg", tag.getTargetXDegrees(), tag.getTargetYDegrees());
-                }
+                count++;
+                telemetry.addData("Tag " + id,
+                        "tx %.2f deg, ty %.2f deg", tag.getTargetXDegrees(), tag.getTargetYDegrees());
             }
-            telemetry.addData("All Tag IDs", allIds.length() > 0 ? allIds.toString() : "none");
-            telemetry.addData("Target Tags (34-37)", target);
+            telemetry.addData("Detected Tag IDs", allIds.length() > 0 ? allIds.toString() : "none");
+            telemetry.addData("Tag Count", count);
         }
 
         telemetry.addData("Shooter State", robot.shooterDual.getState());

@@ -21,7 +21,7 @@ public class ShooterDual implements Mechanism {
     private ShooterState shooterState = ShooterState.OFF;
 
     // Target RPM per motor: index 0 = shootMotor1, index 1 = shootMotor2
-    private final double[] targetRpm = {1550, 1850};
+    private final double[] targetRpm = {1750, 1650};
 
     // Filtered (low-pass) RPM per motor, updated every periodic() regardless of state
     private final double[] filteredRpm = new double[2];
