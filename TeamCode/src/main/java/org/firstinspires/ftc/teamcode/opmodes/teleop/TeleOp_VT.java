@@ -74,7 +74,6 @@ public class TeleOp_VT extends NextOpMode {
         CommandGamepad gp2 = new CommandGamepad(gamepad2);
 
         robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
-        // robot.intakeServo.setServo(hardwareMap.get(CRServo.class, "intakeServo"));
         robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
         ledColor = IndicatorLight.OFF;
 
@@ -99,20 +98,14 @@ public class TeleOp_VT extends NextOpMode {
         gp1.rightBumper().onTrue(instant(() -> robot.shooterDual.resetShotStats()));
 
         // Controller 2: intake + shooter + slider
-        gp2.b().onTrue(off());
-        gp2.a().onTrue(shoot());
+        gp2.b().onTrue(off());        
         gp2.x().onTrue(intakeon());
-        //gp2.y().onTrue(intakeoff());
-        // Manual gate (disabled): Y is now used for the burst feed
-        // gp2.y().onTrue(robot.gate.run());
-        // gp2.y().onFalse(robot.gate.stop());
         gp2.leftBumper().onTrue(reverse());
         // Burst feed: release BURST_COUNT balls one at a time, waiting for RPM recovery
         gp2.y().onTrue(fireBurst());
+        // Abort the burst (shooter and intake keep running); press Y again for a fresh burst
+        gp2.a().onTrue(instant(() -> feedSeq.stop()));
 
-        // Slider placeholder: hardware not yet installed
-        // CommandGamepad gp2 slider controls (enable when Slider hardware is ready)
-        // gp2.rightBumper().onTrue(robot.slider.returnToStart());
 
     }
 
@@ -120,7 +113,6 @@ public class TeleOp_VT extends NextOpMode {
         return parallel(
                 robot.shooterDual.off(),
                 robot.intake.off(),
-                // robot.intakeServo.off(),
                 instant(() -> feedSeq.stop()),
                 robot.gate.stop()
         );
@@ -131,7 +123,6 @@ public class TeleOp_VT extends NextOpMode {
                 robot.shooterDual.reverse(),
                 waitMs(500),
                 robot.intake.reverse()
-                // robot.intakeServo.forward()
         );
     }
 
@@ -139,7 +130,6 @@ public class TeleOp_VT extends NextOpMode {
         return sequential(
                 robot.shooterDual.reverse(),
                 robot.intake.reverse()
-                // robot.intakeServo.forward()
         );
     }
 
@@ -148,7 +138,6 @@ public class TeleOp_VT extends NextOpMode {
                 instant(() -> feedSeq.stop()),
                 robot.shooterDual.off(),
                 robot.intake.forward()
-                // robot.intakeServo.reverse()
         );
     }
 
@@ -237,7 +226,6 @@ public class TeleOp_VT extends NextOpMode {
         telemetry.addData("Feed", "%s  left=%d  open=%.2fs",
                 feedSeq.getPhaseName(), feedSeq.getRemaining(), FeedSequencer.OPEN_SEC);
         telemetry.addData("Intake", robot.intake.getState() + "  " + robot.intake.getPower());
-        // telemetry.addData("Intake Servo Power", robot.intakeServo.getPower());
         telemetry.addData("Gate", String.format("%.2f", robot.gate.getPosition()));
         // telemetry.addData("Slider Position", robot.slider.getCurrentPosition());
         // telemetry.addData("Slider Target", robot.slider.getTargetPosition());

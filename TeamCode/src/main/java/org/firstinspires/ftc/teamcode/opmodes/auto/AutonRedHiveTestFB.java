@@ -189,7 +189,6 @@ public class AutonRedHiveTestFB extends NextOpMode {
         return sequential(
                 robot.flower.up(),
                 robot.shooterDual.reverse(),
-                // robot.intakeServo.forward(),
                 robot.intake.reverse(),
 
                 fireBurst(),
@@ -209,7 +208,6 @@ public class AutonRedHiveTestFB extends NextOpMode {
                 follow(follower, parkFromStartPath()),
 
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
                 robot.gate.stop(),
 
@@ -247,7 +245,6 @@ public class AutonRedHiveTestFB extends NextOpMode {
                 // Stop all mechanisms before moving.
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
 
                 robot.indicator.set(IndicatorLight.YELLOW),
@@ -289,7 +286,6 @@ public class AutonRedHiveTestFB extends NextOpMode {
         parkingStarted = false;
 
         robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
-        // robot.intakeServo.setServo(hardwareMap.get(CRServo.class, "intakeServo"));
         robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
 
         limelight = hardwareMap.get(

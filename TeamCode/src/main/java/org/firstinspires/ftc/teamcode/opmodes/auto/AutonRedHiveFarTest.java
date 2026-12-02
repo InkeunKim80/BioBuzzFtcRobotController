@@ -203,7 +203,6 @@ public class AutonRedHiveFarTest extends NextOpMode {
         return sequential(
                 waitMs(TIP_WAIT_AFTER_DETECTION_MS),
 
-                // robot.intakeServo.forward(),
 
                 shoot(FIRST_GATE_OPEN_DELAY_MS),
 
@@ -236,7 +235,6 @@ public class AutonRedHiveFarTest extends NextOpMode {
                 follow(follower, parkPath()),
 
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
                 robot.gate.stop(),
 
@@ -271,7 +269,6 @@ public class AutonRedHiveFarTest extends NextOpMode {
                 robot.flower.up(),
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
 
                 robot.indicator.set(IndicatorLight.YELLOW),
@@ -318,7 +315,6 @@ public class AutonRedHiveFarTest extends NextOpMode {
         parkingStarted = false;
 
         robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
-        // robot.intakeServo.setServo(hardwareMap.get(CRServo.class, "intakeServo"));
         robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
 
         limelight = hardwareMap.get(

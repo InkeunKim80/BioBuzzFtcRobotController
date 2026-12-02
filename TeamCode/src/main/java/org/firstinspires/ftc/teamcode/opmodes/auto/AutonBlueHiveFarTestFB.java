@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import com.pedropathing.api.PoseFactory;
@@ -236,7 +235,6 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
                 waitMs(TIP_WAIT_AFTER_DETECTION_MS),
 
                 // Start shooter and intake.
-                // robot.intakeServo.forward(),
 
                 // First shooting: preload 4 POLLEN.
                 fireBurst(),
@@ -284,7 +282,6 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
                 // Stop mechanisms.
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
 
                 // Parking indicator.
@@ -322,7 +319,6 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
                 // Stop all mechanisms.
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                // robot.intakeServo.off(),
                 robot.intake.off(),
 
                 robot.indicator.set(IndicatorLight.YELLOW),
@@ -378,7 +374,6 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
         parkingStarted = false;
 
         robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
-        // robot.intakeServo.setServo(hardwareMap.get(CRServo.class, "intakeServo"));
         robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
 
         limelight = hardwareMap.get(
