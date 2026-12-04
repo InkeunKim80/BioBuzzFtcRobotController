@@ -26,7 +26,7 @@ import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
-@NextTeleop(name = "TeleOp VT", group = "Competition")
+@NextTeleop(name = "TeleOp VT", group = "Championship")
 public class TeleOp_VT extends NextOpMode {
     private final Robot robot;
     private Follower follower;
@@ -37,6 +37,7 @@ public class TeleOp_VT extends NextOpMode {
     private static final int BURST_COUNT = 4;
     private final FeedSequencer feedSeq = new FeedSequencer();
     private boolean feedWasActive = false;
+    private boolean yHeld = false;
     private boolean prevDpadLeft = false;
     private boolean prevDpadRight = false;
 
@@ -101,10 +102,18 @@ public class TeleOp_VT extends NextOpMode {
         gp2.b().onTrue(off());        
         gp2.x().onTrue(intakeon());
         gp2.leftBumper().onTrue(reverse());
-        // Burst feed: release BURST_COUNT balls one at a time, waiting for RPM recovery
-        gp2.y().onTrue(fireBurst());
-        // Abort the burst (shooter and intake keep running); press Y again for a fresh burst
-        gp2.a().onTrue(instant(() -> feedSeq.stop()));
+        // Hold Y: keep feeding balls one at a time (a new burst starts whenever the previous
+        // one finishes). Release Y: stop feeding. Shooter and intake keep running.
+        gp2.y().onTrue(instant(() -> yHeld = true));
+        gp2.y().onFalse(instant(() -> {
+            yHeld = false;
+            feedSeq.stop();
+        }));
+        // Abort immediately even while Y is held; release and press Y again to restart
+        gp2.a().onTrue(instant(() -> {
+            yHeld = false;
+            feedSeq.stop();
+        }));
 
 
     }
@@ -141,15 +150,6 @@ public class TeleOp_VT extends NextOpMode {
         );
     }
 
-    // Releases BURST_COUNT balls one at a time; each ball waits until the shooter is ready again.
-    private Command fireBurst() {
-        return instant(() -> {
-            if (robot.shooterDual.getState() != ShooterDual.ShooterState.OFF) {
-                feedSeq.start(BURST_COUNT, System.nanoTime() * 1e-9);
-            }
-        });
-    }
-
 
     private static boolean outsideBand(double rpm, double target) {
         return Math.abs(rpm - target) > 0.03 * target;
@@ -160,6 +160,14 @@ public class TeleOp_VT extends NextOpMode {
         // Feed sequencer: opens the gate for one ball at a time once the shooter has recovered.
         // Runs while a burst is active (and one more loop afterwards to close the gate).
         double nowSec = System.nanoTime() * 1e-9;
+
+        // While Y is held: whenever a burst has finished, start the next one.
+        // Each ball waits until the shooter is ready again (FeedSequencer).
+        if (yHeld && !feedSeq.isActive()
+                && robot.shooterDual.getState() != ShooterDual.ShooterState.OFF) {
+            feedSeq.start(BURST_COUNT, nowSec);
+        }
+
         boolean feedActive = feedSeq.isActive();
         if (feedActive || feedWasActive) {
             boolean open = feedSeq.update(

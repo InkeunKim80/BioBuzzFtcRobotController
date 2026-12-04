@@ -9,6 +9,7 @@ import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
@@ -17,7 +18,9 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.mechanisms.FeedSequencer;
 import org.firstinspires.ftc.teamcode.mechanisms.IndicatorLight;
+import org.firstinspires.ftc.teamcode.mechanisms.ShooterDual;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.Robot;
@@ -27,12 +30,21 @@ import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
+@Disabled
 @NextTeleop(name = "TeleOp Shooting Pose", group = "Competition")
 public class TeleOpShootingPose extends NextOpMode {
     private final Robot robot;
     private Follower follower;
     private boolean flowerReady = false;
     private boolean gamepad1Locked = false;
+
+    // One-ball-at-a-time feeding: waits for the shooter to recover between balls
+    private static final int BURST_COUNT = 4;
+    private final FeedSequencer feedSeq = new FeedSequencer();
+    private boolean feedWasActive = false;
+    private boolean yHeld = false;
+    private boolean prevDpadLeft = false;
+    private boolean prevDpadRight = false;
     private ShootingPoseLogger poseLogger;
     private int savedPoseCount = 0;
     private Pose lastSavedPose;
@@ -111,10 +123,20 @@ public class TeleOpShootingPose extends NextOpMode {
 
         // Controller 2: intake + shooter
         gp2.b().onTrue(off());
-        gp2.a().onTrue(shoot());
         gp2.x().onTrue(intakeon());
-        gp2.y().onTrue(robot.gate.run());
-        gp2.y().onFalse(robot.gate.stop());
+        // Hold Y: keep feeding balls one at a time (a new burst starts whenever the previous
+        // one finishes). Release Y: stop feeding. Shooter and intake keep running.
+        gp2.y().onTrue(instant(() -> yHeld = true));
+        gp2.y().onFalse(instant(() -> {
+            yHeld = false;
+            feedSeq.stop();
+        }));
+        // Abort immediately even while Y is held; release and press Y again to restart
+        gp2.a().onTrue(instant(() -> {
+            yHeld = false;
+            feedSeq.stop();
+        }));
+        // gp2.a().onTrue(shoot());
 
     }
 
@@ -138,6 +160,7 @@ public class TeleOpShootingPose extends NextOpMode {
         return parallel(
                 robot.shooterDual.off(),
                 robot.intake.off(),
+                instant(() -> feedSeq.stop()),
                 robot.gate.stop()
         );
     }
@@ -159,6 +182,36 @@ public class TeleOpShootingPose extends NextOpMode {
 
     @Override
     public void periodic() {
+        // Feed sequencer: opens the gate for one ball at a time once the shooter has recovered.
+        // Runs while a burst is active (and one more loop afterwards to close the gate).
+        double nowSec = System.nanoTime() * 1e-9;
+
+        // While Y is held: whenever a burst has finished, start the next one.
+        if (yHeld && !feedSeq.isActive()
+                && robot.shooterDual.getState() != ShooterDual.ShooterState.OFF) {
+            feedSeq.start(BURST_COUNT, nowSec);
+        }
+
+        boolean feedActive = feedSeq.isActive();
+        if (feedActive || feedWasActive) {
+            boolean open = feedSeq.update(
+                    robot.shooterDual.isReady(),
+                    robot.shooterDual.isRecovering1() || robot.shooterDual.isRecovering2(),
+                    nowSec);
+            robot.gate.setOpen(open);
+        }
+        feedWasActive = feedActive;
+
+        // Tune the gate-open time live: gamepad2 dpad right +0.02 s, dpad left -0.02 s
+        if (gamepad2.dpad_right && !prevDpadRight) {
+            FeedSequencer.OPEN_SEC = Math.min(1.0, FeedSequencer.OPEN_SEC + 0.02);
+        }
+        if (gamepad2.dpad_left && !prevDpadLeft) {
+            FeedSequencer.OPEN_SEC = Math.max(0.05, FeedSequencer.OPEN_SEC - 0.02);
+        }
+        prevDpadRight = gamepad2.dpad_right;
+        prevDpadLeft = gamepad2.dpad_left;
+
         if (follower != null) {
             follower.update();
             telemetry.addData("X", "%.2f", follower.pose().x());
@@ -181,6 +234,8 @@ public class TeleOpShootingPose extends NextOpMode {
         telemetry.addData("Shooter Power 2", robot.shooterDual.getPower2());
         telemetry.addData("Intake State", robot.intake.getState());
         telemetry.addData("Intake Power", robot.intake.getPower());
+        telemetry.addData("Feed", "%s  left=%d  open=%.2fs",
+                feedSeq.getPhaseName(), feedSeq.getRemaining(), FeedSequencer.OPEN_SEC);
         telemetry.addData("Gate Position", String.format("%.2f", robot.gate.getPosition()));
         telemetry.update();
     }

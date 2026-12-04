@@ -32,7 +32,7 @@ import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-@NextAutonomous(name = "Auton Blue Hive Test FB", group = "Examples")
+@NextAutonomous(name = "Auton Blue Hive Test FB", group = "Championship")
 public class AutonBlueHiveTestFB extends NextOpMode {
 
     // =========================================================
@@ -79,10 +79,10 @@ public class AutonBlueHiveTestFB extends NextOpMode {
     // =========================================================
 
     private final Pose startPose =
-            poseFactory.of(84, 134, 270);
+            poseFactory.of(84, 133, 270);
 
     private final Pose flowerPose =
-            poseFactory.of(126, 95, 0);
+            poseFactory.of(130, 95, 0);
 
     private final Pose parkControlPose =
             poseFactory.of(129, 102, 0);
