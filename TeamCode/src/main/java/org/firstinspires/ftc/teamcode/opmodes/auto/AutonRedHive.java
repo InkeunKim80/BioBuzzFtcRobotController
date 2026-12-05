@@ -1,12 +1,15 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.CRServo;
 
+import org.firstinspires.ftc.teamcode.mechanisms.IndicatorLight;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.Robot;
@@ -15,18 +18,19 @@ import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
 
 import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+@Disabled
 @NextAutonomous(name = "Auton Red Hive", group = "Examples")
 public class AutonRedHive extends NextOpMode {
 
     private static final int POLLEN_COUNT = 4;
-    private static final long GATE_OPEN_DELAY_MS = 500;
-    private static final long SHOT_MS = 600;
+    private static final long GATE_OPEN_DELAY_MS = 1500;
+    private static final long SHOT_MS = 1500;
+    private static final long LED_ON_AFTER_PARK_MS = 3000;
 
     private final Robot robot;
     private final Follower follower;
@@ -36,11 +40,11 @@ public class AutonRedHive extends NextOpMode {
     // Pedro coordinates are in inches.
     private final Pose startPose = poseFactory.of(59, 8, 90);
 
-    private final Pose shootPose = poseFactory.of(59, 23, 90);
-
     private final Pose controlPose = poseFactory.of(13, 54, 0);
 
-    private final Pose endPose = poseFactory.of(15, 120, 270);
+    private final Pose defaultEndPose = poseFactory.of(15, 120, 270);
+    private final Pose alternateEndPose = poseFactory.of(13, 90, 270);
+    private Pose endPose = defaultEndPose;
 
     public AutonRedHive(Robot robot) {
         super(robot);
@@ -53,17 +57,13 @@ public class AutonRedHive extends NextOpMode {
         follower.update();
     }
 
-    private Path firstPath() {
-        return line(startPose, shootPose).linear(startPose, shootPose);
-    }
-
-    private Path secondPath() {
-        return curve(shootPose, controlPose, endPose).linear(shootPose, endPose);
+    private Path endPath() {
+        return curve(startPose, controlPose, endPose).linear(startPose, endPose);
     }
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, firstPath()),
+                robot.indicator.set(IndicatorLight.YELLOW),
                 robot.shooterDual.reverse(),
                 robot.intake.reverse(),
                 waitMs(GATE_OPEN_DELAY_MS),
@@ -72,13 +72,30 @@ public class AutonRedHive extends NextOpMode {
                 robot.intake.off(),
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                follow(follower, secondPath())
+                robot.indicator.set(IndicatorLight.OFF),
+                follow(follower, endPath()),
+                robot.indicator.set(IndicatorLight.GREEN),
+                waitMs(LED_ON_AFTER_PARK_MS),
+                robot.indicator.set(IndicatorLight.OFF)
         );
     }
 
     @Override
+    public void disabledPeriodic() {
+        if (gamepad1.right_bumper) {
+            endPose = alternateEndPose;
+        } else if (gamepad1.left_bumper) {
+            endPose = defaultEndPose;
+        }
+        telemetry.addData("End Pose", endPose == alternateEndPose ? "Alternate (13, 90, 270)" : "Default (15, 120, 270)");
+        telemetry.addData("Select", "LB: default, RB: alternate");
+        telemetry.update();
+    }
+
+    @Override
     public void start() {
-        robot.gate.setServo(hardwareMap.get(CRServo.class, "gateServo"));
+        robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
+        robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
         schedule(autoRoutine());
     }
 

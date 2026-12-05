@@ -1,12 +1,15 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.CRServo;
 
+import org.firstinspires.ftc.teamcode.mechanisms.IndicatorLight;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.Robot;
@@ -20,12 +23,14 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+@Disabled
 @NextAutonomous(name = "Auton Blue Hive Far", group = "Examples")
 public class AutonBlueHiveFar extends NextOpMode {
 
     private static final int POLLEN_COUNT = 4;
-    private static final long GATE_OPEN_DELAY_MS = 500;
-    private static final long SHOT_MS = 600;
+    private static final long GATE_OPEN_DELAY_MS = 1000;
+    private static final long SHOT_MS = 1500;
+    private static final long LED_ON_AFTER_PARK_MS = 3000;
 
     private final Robot robot;
     private final Follower follower;
@@ -35,9 +40,11 @@ public class AutonBlueHiveFar extends NextOpMode {
     // Pedro coordinates are in inches.
     private final Pose startPose = poseFactory.of(107, 133, 270);
 
-    private final Pose shootPose = poseFactory.of(107, 119, 235);
+    private final Pose shootPose = poseFactory.of(107, 126, 235);
 
-    private final Pose endPose = poseFactory.of(129, 20, 90);
+    private final Pose defaultEndPose = poseFactory.of(129, 20, 90);
+    private final Pose alternateEndPose = poseFactory.of(126, 50, 90);
+    private Pose endPose = defaultEndPose;
 
     public AutonBlueHiveFar(Robot robot) {
         super(robot);
@@ -60,22 +67,41 @@ public class AutonBlueHiveFar extends NextOpMode {
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, firstPath()),
+                // Shooter on right at the start
                 robot.shooterDual.reverse(),
                 robot.intake.reverse(),
+                follow(follower, firstPath()),
+                robot.indicator.set(IndicatorLight.YELLOW),
                 waitMs(GATE_OPEN_DELAY_MS),
                 robot.gate.run(),
                 waitMs(SHOT_MS * POLLEN_COUNT),
                 robot.intake.off(),
                 robot.gate.stop(),
                 robot.shooterDual.off(),
-                follow(follower, secondPath())
+                robot.indicator.set(IndicatorLight.OFF),
+                follow(follower, secondPath()),
+                robot.indicator.set(IndicatorLight.GREEN),
+                waitMs(LED_ON_AFTER_PARK_MS),
+                robot.indicator.set(IndicatorLight.OFF)
         );
     }
 
     @Override
+    public void disabledPeriodic() {
+        if (gamepad1.right_bumper) {
+            endPose = alternateEndPose;
+        } else if (gamepad1.left_bumper) {
+            endPose = defaultEndPose;
+        }
+        telemetry.addData("End Pose", endPose == alternateEndPose ? "Alternate (126, 50, 90)" : "Default (129, 20, 90)");
+        telemetry.addData("Select", "LB: default, RB: alternate");
+        telemetry.update();
+    }
+
+    @Override
     public void start() {
-        robot.gate.setServo(hardwareMap.get(CRServo.class, "gateServo"));
+        robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
+        robot.indicator.setServo(hardwareMap.get(Servo.class, "rgbLight"));
         schedule(autoRoutine());
     }
 

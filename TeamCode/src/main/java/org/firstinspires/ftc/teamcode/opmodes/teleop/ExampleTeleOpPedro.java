@@ -4,8 +4,10 @@ import static com.pedropathing.ivy.commands.Commands.infinite;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Scheduler;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
@@ -16,6 +18,7 @@ import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
+@Disabled
 @NextTeleop(name="Example TeleOp Pedro", group = "Examples")
 public class ExampleTeleOpPedro extends NextOpMode {
     private final Robot robot;
@@ -64,7 +67,7 @@ public class ExampleTeleOpPedro extends NextOpMode {
                         .setEnd(end -> DriveCommands.setScalar(1.0))
         );
 
-        robot.gate.setServo(hardwareMap.get(CRServo.class, "gateServo"));
+        robot.gate.setServo(hardwareMap.get(Servo.class, "gateServo"));
 
         // Intake and shooter controls on gamepad2 (same buttons drive both)
         gp2.a().onTrue(robot.intake.forward());
