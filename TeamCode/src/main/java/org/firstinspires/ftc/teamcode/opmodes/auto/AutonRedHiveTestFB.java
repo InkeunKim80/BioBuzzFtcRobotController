@@ -29,6 +29,7 @@ import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
@@ -63,15 +64,20 @@ public class AutonRedHiveTestFB extends NextOpMode {
     private double burstStartSec = 0;
     private boolean flowerReady = false;
     private boolean parkingStarted = false;
+    private String tagResult = "NOT CHECKED";
 
     private final Pose startPose =
             poseFactory.of(59, 8, 90);
 
     private final Pose flowerPose =
-            poseFactory.of(11.73, 46.62, 180);
+            poseFactory.of(11, 46.62, 180);
+
+    // 24 inches in front of the start pose.
+    private final Pose tipDetectPose =
+            poseFactory.of(59, 32, 90);
 
     private final Pose parkControlPose =
-            poseFactory.of(9, 15, 0);
+            poseFactory.of(7, 15, 0);
 
     private final Pose alternateEndPose =
             poseFactory.of(13, 90, 270);
@@ -95,9 +101,14 @@ public class AutonRedHiveTestFB extends NextOpMode {
                 .linear(startPose, flowerPose);
     }
 
-    private Path returnToStartPath() {
-        return line(flowerPose, startPose)
-                .linear(flowerPose, startPose);
+    private Path flowerToTipDetectPath() {
+        return line(flowerPose, tipDetectPose)
+                .linear(flowerPose, tipDetectPose);
+    }
+
+    private Path tipDetectToStartPath() {
+        return line(tipDetectPose, startPose)
+                .linear(tipDetectPose, startPose);
     }
 
     private Path parkFromStartPath() {
@@ -106,6 +117,14 @@ public class AutonRedHiveTestFB extends NextOpMode {
                 parkControlPose,
                 alternateEndPose
         ).linear(startPose, alternateEndPose);
+    }
+
+    private Path parkFromTipDetectPath() {
+        return curve(
+                tipDetectPose,
+                parkControlPose,
+                alternateEndPose
+        ).linear(tipDetectPose, alternateEndPose);
     }
 
     // Emergency parking from CURRENT robot pose.
@@ -165,19 +184,34 @@ public class AutonRedHiveTestFB extends NextOpMode {
                                 )
                         ),
 
-                        Command.NOOP
+                        // Command.NOOP never finishes, so use an instant no-op.
+                        instant(() -> {})
                 )
         );
     }
 
-    private Command shootIfTipFailed() {
+    // Tag still visible = TIP failed: go back to start, shoot, then park.
+    // Otherwise park straight from the TIP detection pose.
+    private Command shootIfTipFailedThenPark() {
         return conditional(
                 () -> detector.getState()
                         == HiveAprilTagDetector.State.VISIBLE,
 
-                fireBurst(),
+                sequential(
+                        follow(follower, tipDetectToStartPath()),
+                        parallel(
+                                robot.flower.up(),
+                                fireBurst()
+                        ),
+                        instant(() -> parkingStarted = true),
+                        follow(follower, parkFromStartPath())
+                ),
 
-                Command.NOOP
+                sequential(
+                        robot.flower.up(),
+                        instant(() -> parkingStarted = true),
+                        follow(follower, parkFromTipDetectPath())
+                )
         );
     }
 
@@ -196,16 +230,14 @@ public class AutonRedHiveTestFB extends NextOpMode {
                 robot.flower.down(),
                 follow(follower, flowerPath()),
                 waitMs(3000),
-                follow(follower, returnToStartPath()),
-                robot.flower.up(),
-
+                follow(follower, flowerToTipDetectPath()),
 
                 checkTip(),
-                shootIfTipFailed(),
-
-                instant(() -> parkingStarted = true),
-
-                follow(follower, parkFromStartPath()),
+                instant(() -> tagResult = detector.getState()
+                        == HiveAprilTagDetector.State.VISIBLE
+                        ? "VISIBLE -> TIP failed, shoot"
+                        : detector.getState() + " -> park"),
+                shootIfTipFailedThenPark(),
 
                 robot.shooterDual.off(),
                 robot.intake.off(),
@@ -271,6 +303,7 @@ public class AutonRedHiveTestFB extends NextOpMode {
         telemetry.addLine("=== PLAN A: UP HIVE ===");
         telemetry.addData("Start", "(59, 8, 90 deg)");
         telemetry.addData("Flower", "(11.73, 46.62, 180 deg)");
+        telemetry.addData("TIP Detect", "(59, 32, 90 deg)");
         telemetry.addData("Park Control", "(9, 15)");
         telemetry.addData("Park", "(13, 90, 270 deg)");
         telemetry.addData("Forced Parking", "25.0 sec");
@@ -344,6 +377,7 @@ public class AutonRedHiveTestFB extends NextOpMode {
         );
         telemetry.addData("Force Parking", forceParking);
         telemetry.addData("Parking Started", parkingStarted);
+        telemetry.addData("Tag Result", tagResult);
 
         if (detector != null) {
             telemetry.addData("TIP State", detector.getState());

@@ -66,7 +66,7 @@ public class ShooterDual implements Mechanism {
     // ---------------------------------------------------------------------------------
     // "Ready" = RPM within +-READY_BAND of the target for at least READY_HOLD_SEC.
     private static final double READY_BAND = 0.03;
-    private static final double READY_HOLD_SEC = 0.10;
+    private static final double READY_HOLD_SEC = 0.15;
     // A shot is detected when RPM falls more than DIP_THRESHOLD below the target
     // (after the motor was ready). Recovery ends when RPM is back inside READY_BAND.
     private static final double DIP_THRESHOLD = 0.05;
