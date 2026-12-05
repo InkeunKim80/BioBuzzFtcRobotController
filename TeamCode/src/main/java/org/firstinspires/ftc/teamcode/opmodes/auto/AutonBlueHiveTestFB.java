@@ -81,16 +81,20 @@ public class AutonBlueHiveTestFB extends NextOpMode {
     // =========================================================
 
     private final Pose startPose =
-            poseFactory.of(84, 134, 270);
+            //poseFactory.of(84, 134, 270);
+            poseFactory.of(84, 135.5, 270);
 
     // 24 inches in front of the start pose.
     private final Pose tipDetectPose =
-            poseFactory.of(84, 110, 270);
+            //poseFactory.of(84, 110, 270);
+            poseFactory.of(84, 111.5, 270);
 
     private final Pose flowerPose =
-            poseFactory.of(127.5, 95, 0);
+            //poseFactory.of(127.5, 95, 0);
+            poseFactory.of(130, 95, 0);
 
     private final Pose parkControlPose =
+            //poseFactory.of(129, 102, 0);
             poseFactory.of(129, 102, 0);
 
     private final Pose endPose =

@@ -67,17 +67,21 @@ public class AutonRedHiveTestFB extends NextOpMode {
     private String tagResult = "NOT CHECKED";
 
     private final Pose startPose =
-            poseFactory.of(59, 8, 90);
+            //poseFactory.of(59, 8, 90);
+            poseFactory.of(57.75, 8.5, 90);
 
     private final Pose flowerPose =
-            poseFactory.of(11, 46.62, 180);
+            //poseFactory.of(11, 46.62, 180);
+            poseFactory.of(14, 46.62, 180);
 
     // 24 inches in front of the start pose.
     private final Pose tipDetectPose =
-            poseFactory.of(59, 32, 90);
+            //poseFactory.of(59, 32, 90);
+            poseFactory.of(57.75, 32.5, 90);
 
     private final Pose parkControlPose =
-            poseFactory.of(7, 15, 0);
+            //poseFactory.of(7, 15, 0);
+            poseFactory.of(24, 15, 0);
 
     private final Pose alternateEndPose =
             poseFactory.of(13, 90, 270);
