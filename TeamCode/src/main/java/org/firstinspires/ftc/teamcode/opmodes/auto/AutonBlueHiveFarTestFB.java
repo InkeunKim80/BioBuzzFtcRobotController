@@ -88,23 +88,25 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
     // =========================================================
 
     private final Pose startPose =
-            poseFactory.of(84, 9, 90);
+            //poseFactory.of(84, 9, 90);
+            poseFactory.of(86.25, 8.5, 90);
 
     // 24 inches in front of the start pose.
     private final Pose tipDetectPose =
-            poseFactory.of(84, 33, 90);
+            //poseFactory.of(84, 33, 90);
+            poseFactory.of(86.25, 32.5, 90);
 
     private final Pose flowerPose =
-            poseFactory.of(95, 15, 270);
+            poseFactory.of(97, 14, 270);
 
     private final Pose flowerControlPose =
             poseFactory.of(81, 46, 0);
 
     private final Pose parkControlPose =
-            poseFactory.of(78, 36, 0);
+            poseFactory.of(90, 41, 180);
 
     private final Pose endPose =
-            poseFactory.of(126, 20, 90);
+            poseFactory.of(129, 24, 90);
 
     // =========================================================
     // Constructor
@@ -381,12 +383,12 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
 
         telemetry.addLine("=== BLUE HIVE DOWN ===");
 
-        telemetry.addData("Start", "(84, 9, 90 deg)");
-        telemetry.addData("TIP Detect", "(84, 33, 90 deg)");
-        telemetry.addData("Flower", "(95, 15, 270 deg)");
+        telemetry.addData("Start", "(86.25, 8.5, 90 deg)");
+        telemetry.addData("TIP Detect", "(86.25, 32.5, 90 deg)");
+        telemetry.addData("Flower", "(97, 14, 270 deg)");
         telemetry.addData("Flower Control", "(81, 46)");
-        telemetry.addData("Park Control", "(78, 36)");
-        telemetry.addData("Park", "(126, 20, 90 deg)");
+        telemetry.addData("Park Control", "(90, 41)");
+        telemetry.addData("Park", "(129, 24, 90 deg)");
 
         telemetry.addData("AprilTag IDs", "38 - 41");
         telemetry.addData("Forced Parking", "25.0 sec");

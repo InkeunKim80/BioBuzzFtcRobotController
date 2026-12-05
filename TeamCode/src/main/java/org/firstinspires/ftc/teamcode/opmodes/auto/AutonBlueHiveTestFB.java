@@ -82,12 +82,12 @@ public class AutonBlueHiveTestFB extends NextOpMode {
 
     private final Pose startPose =
             //poseFactory.of(84, 134, 270);
-            poseFactory.of(84, 135.5, 270);
+            poseFactory.of(86.25, 135.5, 270);
 
     // 24 inches in front of the start pose.
     private final Pose tipDetectPose =
             //poseFactory.of(84, 110, 270);
-            poseFactory.of(84, 111.5, 270);
+            poseFactory.of(86.25, 111.5, 270);
 
     private final Pose flowerPose =
             //poseFactory.of(127.5, 95, 0);
@@ -341,9 +341,9 @@ public class AutonBlueHiveTestFB extends NextOpMode {
 
         telemetry.addLine("=== BLUE HIVE UP ===");
 
-        telemetry.addData("Start", "(84, 134, 270 deg)");
-        telemetry.addData("TIP Detect", "(84, 110, 270 deg)");
-        telemetry.addData("Flower", "(126, 95, 0 deg)");
+        telemetry.addData("Start", "(86.25, 135.5, 270 deg)");
+        telemetry.addData("TIP Detect", "(86.25, 111.5, 270 deg)");
+        telemetry.addData("Flower", "(130, 95, 0 deg)");
         telemetry.addData("Park Control", "(129, 102)");
         telemetry.addData("Park", "(126, 50, 90 deg)");
         telemetry.addData("AprilTag IDs", "42 - 45");

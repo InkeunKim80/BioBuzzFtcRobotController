@@ -90,7 +90,8 @@ public class AutonRedHiveFarTestFB extends NextOpMode {
             poseFactory.of(47, 130, 90);
 
     private final Pose flowerControlPose =
-            poseFactory.of(81, 70, 0);
+            //poseFactory.of(81, 70, 0);
+            poseFactory.of(63, 98, 180);
 
     private final Pose parkControlPose =
             poseFactory.of(54, 103, 0);
@@ -342,7 +343,7 @@ public class AutonRedHiveFarTestFB extends NextOpMode {
         telemetry.addData("Start", "(60, 135, 270 deg)");
         telemetry.addData("TIP Detect", "(60, 111, 270 deg)");
         telemetry.addData("Flower", "(48, 128, 90 deg)");
-        telemetry.addData("Flower Control", "(62, 123)");
+        telemetry.addData("Flower Control", "(63, 98)");
         telemetry.addData("Park Control", "(54, 103)");
         telemetry.addData("Park", "(15, 120, 270 deg)");
         telemetry.addData("AprilTag IDs", "30 - 33");
