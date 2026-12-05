@@ -53,7 +53,7 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
     private static final int FIRST_TAG_ID = 38;
     private static final int LAST_TAG_ID = 41;
 
-    private static final double FORCE_PARK_TIME_SEC = 25.0;
+    private static final double FORCE_PARK_TIME_SEC = 27.0;
     private static final long LED_ON_AFTER_PARK_MS = 3000;
 
     // =========================================================
@@ -329,7 +329,7 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
     }
 
     // =========================================================
-    // Forced Parking at 25 Seconds
+    // Forced Parking at 27 Seconds
     // =========================================================
 
     private void forceParkNow() {
@@ -391,7 +391,7 @@ public class AutonBlueHiveFarTestFB extends NextOpMode {
         telemetry.addData("Park", "(129, 24, 90 deg)");
 
         telemetry.addData("AprilTag IDs", "38 - 41");
-        telemetry.addData("Forced Parking", "25.0 sec");
+        telemetry.addData("Forced Parking", "27.0 sec");
 
         telemetry.update();
     }

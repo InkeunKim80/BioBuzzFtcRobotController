@@ -47,7 +47,7 @@ public class AutonRedHiveFarTestFB extends NextOpMode {
     private static final int FIRST_TAG_ID = 30;
     private static final int LAST_TAG_ID = 33;
 
-    private static final double FORCE_PARK_TIME_SEC = 25.0;
+    private static final double FORCE_PARK_TIME_SEC = 27.0;
     private static final long LED_ON_AFTER_PARK_MS = 3000;
 
     private final Robot robot;
@@ -347,7 +347,7 @@ public class AutonRedHiveFarTestFB extends NextOpMode {
         telemetry.addData("Park Control", "(54, 103)");
         telemetry.addData("Park", "(15, 120, 270 deg)");
         telemetry.addData("AprilTag IDs", "30 - 33");
-        telemetry.addData("Forced Parking", "25.0 sec");
+        telemetry.addData("Forced Parking", "27.0 sec");
         telemetry.update();
     }
 
