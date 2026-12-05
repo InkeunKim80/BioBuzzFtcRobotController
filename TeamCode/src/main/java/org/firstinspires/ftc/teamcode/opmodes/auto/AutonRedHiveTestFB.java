@@ -33,7 +33,7 @@ import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-@NextAutonomous(name = "Auton Red Hive Test FB", group = "Examples")
+@NextAutonomous(name = "Auton Red Hive Test FB", group = "Championship")
 public class AutonRedHiveTestFB extends NextOpMode {
 
     private static final int POLLEN_COUNT = 4;

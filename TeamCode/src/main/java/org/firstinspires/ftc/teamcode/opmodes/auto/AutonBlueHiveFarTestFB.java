@@ -34,7 +34,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 @NextAutonomous(
         name = "Auton Blue Hive Far Test FB",
-        group = "Examples"
+        group = "Championship"
 )
 public class AutonBlueHiveFarTestFB extends NextOpMode {
 
